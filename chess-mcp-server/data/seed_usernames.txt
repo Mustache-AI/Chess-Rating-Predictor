@@ -1,0 +1,27 @@
+# One chess.com username per line. These seed the training data crawl —
+# train.py fetches each seed's recent games and expands to their real
+# opponents (BFS), so a handful of usernames spanning different skill levels
+# is enough to produce a broad, realistic rating distribution.
+#
+# Lines starting with # are ignored. If this file is left empty, train.py
+# falls back to chess.com's titled-player lists (GM/FM/CM) as a bootstrap,
+# but that skews toward strong players — add your own usernames for a better
+# spread across rating levels.
+Mustache_Chess
+dg1253
+S_GChess
+WyattM01
+SpideyGodddddd
+Levigod2009
+gothamchess
+hikaru
+
+# Rated under 400 in rapid (added 2026-11-29 to widen the low end of the rating range)
+daniel_abramov
+iqbaal10
+ivge_q
+matel1
+chessykris
+rain_1498
+titikbrad
+bogtrooperyt
