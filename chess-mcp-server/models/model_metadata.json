@@ -1,0 +1,25 @@
+{
+  "trained_at": "2026-11-29T05:30:52.457095+00:00",
+  "time_class": "rapid",
+  "n_samples": 752,
+  "feature_names": [
+    "games_count",
+    "score_rate",
+    "draw_rate",
+    "avg_opponent_rating",
+    "opponent_rating_std",
+    "recent_avg_opponent_rating",
+    "recent_score_rate",
+    "performance_rating",
+    "recent_performance_rating",
+    "pct_white",
+    "timeout_loss_rate"
+  ],
+  "evaluation": "5-fold cross-validation",
+  "mae": 25.588392384432947,
+  "r2": 0.9969551820170075,
+  "baseline_mae_mean": 667.2653349932095,
+  "baseline_mae_recent_avg_opponent_rating": 38.49196993643958,
+  "baseline_mae_performance_rating": 44.26793154548539,
+  "sklearn_version": "1.9.0"
+}

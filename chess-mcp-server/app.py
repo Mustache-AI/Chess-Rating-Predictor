@@ -15,8 +15,9 @@ from mcp.server.mcpserver import MCPServer
 import chess_client
 import features
 import model
+import predictor
 from chess_client import ChessComAPIError
-from model import ModelNotTrainedError
+from predictor import PredictionError
 
 mcp = MCPServer("chess-rating-predictor")
 
@@ -75,52 +76,27 @@ def fetch_player_games(username: str, count: int = 20, time_class: str = "rapid"
 
 
 @mcp.tool()
-def predict_rating(username: str, time_class: str = "rapid") -> str:
-    """Predict a chess.com player's current rating from their recent game history.
+def predict_rating(username: str) -> str:
+    """Estimate a chess.com player's rapid playing strength and their 30-day rating range.
 
-    Estimates strength purely from results and opponents (score rate, opponent
-    ratings, Elo performance rating, recent form). The model never sees the
-    player's own rating, so actual_current_rating is a genuine check on the
-    prediction. time_class is one of "blitz",
-    "rapid", "bullet", "daily" (default "rapid"). Returns JSON: {username,
-    time_class, predicted_rating, actual_current_rating, num_games_used,
-    model_mae_at_training}. Returns {"error": ...} if the username is unknown,
-    if too few rated games exist in that time class, or if no model has been
-    trained yet (run train.py first).
+    Playing strength is estimated purely from results and opponents (score rate, opponent
+    ratings, Elo performance rating, recent form). The model never sees the player's own
+    rating, so comparing it with actual_current_rating is meaningful. Rapid only: both
+    models were trained on rapid games.
+
+    forecast is the calibrated range the player's rating will most likely end the next
+    30 days in (coverage = share of outcomes it contains); finishing above its high end
+    suggests real improvement rather than luck. It's null if there aren't enough games.
+
+    Returns JSON: {username, time_class, current_rating, estimated_strength, games_used,
+    strength_model_mae, forecast: {low, high, coverage, horizon_days} | null}, or
+    {"error": ...} for an unknown username, too few rapid games, or an API failure.
+    Same logic as the website (predictor.py).
     """
     try:
-        stats = chess_client.get_player_stats(username)
-        games = chess_client.get_recent_games(username, max_games=200, time_class=time_class, rated_only=True)
-    except ChessComAPIError as exc:
+        return json.dumps(predictor.predict(username))
+    except PredictionError as exc:
         return _error(str(exc))
-
-    row_features = features.compute_features(games, username)
-    if row_features is None:
-        return _error(
-            f"Not enough rated {time_class} games found for '{username}' "
-            f"(need at least {features.MIN_GAMES})."
-        )
-
-    try:
-        predicted = model.predict_rating(row_features)
-    except ModelNotTrainedError as exc:
-        return _error(f"{exc} (run train.py to train one)")
-
-    stats_key = f"chess_{time_class}"
-    actual = stats.get(stats_key, {}).get("last", {}).get("rating")
-
-    metadata = model.load_metadata() or {}
-
-    return json.dumps(
-        {
-            "username": username,
-            "time_class": time_class,
-            "predicted_rating": round(predicted),
-            "actual_current_rating": actual,
-            "num_games_used": int(row_features["games_count"]),
-            "model_mae_at_training": metadata.get("mae"),
-        }
-    )
 
 
 @mcp.tool()

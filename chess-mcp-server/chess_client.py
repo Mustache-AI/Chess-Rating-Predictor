@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import requests
 
@@ -10,6 +11,7 @@ BASE_URL = "https://api.chess.com/pub"
 USER_AGENT = "chess-rating-predictor-mcp/0.1 (+https://github.com/Mustache-AI/Chess-Rating-Predictor)"
 TIMEOUT_SECONDS = 10
 REQUEST_PAUSE_SECONDS = 0.2
+RATE_LIMIT_RETRY_SECONDS = 2.0
 
 _session = requests.Session()
 _session.headers.update({"User-Agent": USER_AGENT})
@@ -62,12 +64,24 @@ def get_games_from_archive(archive_url: str) -> list[dict]:
     return data.get("games", [])
 
 
+def _get_archive_with_retry(archive_url: str) -> list[dict]:
+    """Fetch one month, retrying once after a pause if chess.com rate-limits (HTTP 429)."""
+    try:
+        return get_games_from_archive(archive_url)
+    except ChessComAPIError as exc:
+        if exc.status_code != 429:
+            raise
+        time.sleep(RATE_LIMIT_RETRY_SECONDS)
+        return get_games_from_archive(archive_url)
+
+
 def get_recent_games(
     username: str,
     max_games: int = 200,
     time_class: str | None = None,
     rated_only: bool = True,
     max_months: int = 24,
+    parallel: int = 1,
 ) -> list[dict]:
     """Walk a player's monthly archives newest-to-oldest, collecting up to max_games raw games.
 
@@ -76,21 +90,30 @@ def get_recent_games(
     The month cap matters as much as the game cap: a player with years of archives but
     little recent activity in the target time_class would otherwise force scanning their
     entire history one HTTP call per month to look for a handful of matching games.
+
+    parallel > 1 fetches that many months at once (used by the website, where a serial
+    24-month scan can take ~20s). chess.com may rate-limit parallel requests, so keep it
+    small; rate-limited months are retried once. The result is identical to parallel=1:
+    months are processed in the same newest-to-oldest order.
     """
     archives = get_player_archives(username)
+    months = list(reversed(archives[-max_months:] if max_months else archives))
     collected: list[dict] = []
+    batch_size = max(1, parallel)
 
-    for archive_url in reversed(archives[-max_months:] if max_months else archives):
-        games = get_games_from_archive(archive_url)
-        for game in games:
-            if time_class is not None and game.get("time_class") != time_class:
-                continue
-            if rated_only and not game.get("rated", False):
-                continue
-            collected.append(game)
+    with ThreadPoolExecutor(max_workers=batch_size) as pool:
+        for start in range(0, len(months), batch_size):
+            batch = months[start : start + batch_size]
+            for games in pool.map(_get_archive_with_retry, batch):  # map preserves order
+                for game in games:
+                    if time_class is not None and game.get("time_class") != time_class:
+                        continue
+                    if rated_only and not game.get("rated", False):
+                        continue
+                    collected.append(game)
 
-        if len(collected) >= max_games:
-            break
+            if len(collected) >= max_games:
+                break
 
     return collected[:max_games]
 
