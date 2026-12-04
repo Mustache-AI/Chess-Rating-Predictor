@@ -62,7 +62,7 @@ if submitted:
     typical_error = f" It's typically within about ±{round(mae)} points." if mae else ""
     st.caption(
         f"Playing strength is estimated only from the results of your last {result['games_used']} "
-        "rated rapid games and your opponents' ratings — the model never sees your own rating."
+        "rated rapid games and your opponents' ratings."
         + typical_error
     )
 
@@ -83,10 +83,10 @@ if submitted:
 
         st.write(
             f"If you keep playing the way you have been, your rating will most likely end the "
-            f"next {days} days between **{low}** and **{high}** ({coverage}% of months like yours do)."
+            f"next {days} days between **{low}** and **{high}**"
         )
         st.success(
-            f"**Finish above {high}** and that's very likely real improvement, not just a lucky month."
+            f"**Finish above {high}** and that's very likely real improvement."
         )
         st.caption(
             "Ratings move a lot from game-to-game luck, so the range shows normal ups and downs. "
