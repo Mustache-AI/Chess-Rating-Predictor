@@ -1,7 +1,6 @@
 data/raw/
 data/training_dataset.csv
-models/*.joblib
-models/model_metadata.json
+# Trained models in models/ ARE committed: the website loads them at startup.
 __pycache__/
 *.pyc
 .venv/

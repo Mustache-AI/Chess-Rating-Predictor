@@ -374,7 +374,7 @@ def main() -> None:
         range_model = fit_range_model(df[feature_cols], change, df["username"], args.coverage)
         range_model["horizon_days"] = args.horizon
         RANGE_MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
-        joblib.dump(range_model, RANGE_MODEL_PATH)
+        joblib.dump(range_model, RANGE_MODEL_PATH, compress=3)
         print(f"\nsaved range model to {RANGE_MODEL_PATH} (calibration margin {range_model['margin']:+.1f} pts)")
 
 

@@ -288,6 +288,7 @@ def train_and_evaluate(df: pd.DataFrame, time_class: str) -> None:
     joblib.dump(
         {"model": model, "feature_names": features.FEATURE_NAMES, "time_class": time_class},
         MODEL_PATH,
+        compress=3,  # ~4x smaller; the model is committed so the website can load it
     )
 
     metadata = {
